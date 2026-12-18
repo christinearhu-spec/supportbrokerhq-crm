@@ -804,6 +804,27 @@ html[data-dk] .sheet .shd h3{font-size:calc(27px * var(--dk))}
 @media(max-width:520px){.mbar{gap:9px}}
 @media(max-width:400px){.mbar .bmark{display:none}}
 @media(max-width:380px){.mbar .burger{width:36px;height:36px}.mbar .bwm b{font-size:22px}}
+
+/* ============ EXPENSES ============ */
+.exbar{padding:11px 0;border-bottom:1px solid var(--border)}
+.exbar:last-of-type{border-bottom:0}
+.exbar .spread{gap:12px;font-size:14px;align-items:baseline}
+.exbar .spread>span:first-child{font-weight:600;min-width:0}
+.exsub{font-size:12.5px;color:var(--mutedfg);margin-top:5px}
+.exz{color:var(--mutedfg);opacity:.55}
+.exfut td{color:var(--mutedfg)}
+.exgrid td,.exgrid th{white-space:nowrap}
+.exgrid td:first-child,.exgrid th:first-child{position:sticky;left:0;background:var(--card);z-index:1;white-space:normal;min-width:150px}
+.exck{display:flex;align-items:center;gap:10px;font-size:14px;margin-top:6px;cursor:pointer}
+.excat input[type=text],.excat input[type=number],.excat select{width:100%;background:var(--raise);border:1px solid var(--input);
+  border-radius:12px;padding:8px 10px;font-size:13.5px;color:var(--fg);font-family:inherit}
+.excat input:focus,.excat select:focus{outline:none;border-color:var(--fg)}
+.excat td{padding:7px 8px}
+.excat td:nth-child(2){min-width:210px}
+.excat td:nth-child(3){min-width:160px}
+.excat td:nth-child(4){min-width:92px}
+.excat td:nth-child(5){min-width:112px}
+.excat td:nth-child(6){min-width:112px}
 </style>
 
 <div class="mbar">
@@ -878,7 +899,7 @@ html[data-dk] .sheet .shd h3{font-size:calc(27px * var(--dk))}
 "use strict";
 var KEY='brokerhq.v2';
 var EDITION='sell';
-var BUILD='1.1 · 18 Dec 2026';
+var BUILD='1.2 · 18 Dec 2026';
 var ACT_DEFAULT=[
  {c:'1',n:'Orientation & information'},
  {c:'2',n:'Person-centered planning support'},
@@ -907,7 +928,7 @@ function blank(){return{
       cred:'Certified DDA Support Broker',
       addr:'',city:'',phone:'',email:'',ein:'',npi:'',site:''},
     invseq:1001,invprefix:'INV-',calId:'primary',seeded:false,target:0,avgHrs:4,capacity:0},
-  participants:[],sessions:[],invoices:[],staff:[],tasks:[],meetings:[],leads:[],income:[],
+  participants:[],sessions:[],invoices:[],staff:[],tasks:[],meetings:[],leads:[],income:[],expenses:[],
   ccs:[],coi:[],refs:[],
   checks:{coi:{},cal:{},refsInit:false},
   gone:{},log:[],logCut:0
@@ -968,6 +989,7 @@ function cycleTheme(){var o=['auto','light','dark'],i=o.indexOf(db.meta.theme);
 <script>
 /* ===================== ICONS ===================== */
 var IC={
+rcpt:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
 today:'<path d="M3 9h18M8 3v4M16 3v4"/><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 14h3"/>',
 case:'<path d="M17 20v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9.5" cy="7" r="3.5"/><path d="M22 20v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/>',
 cal:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/><circle cx="8.5" cy="15" r="1.3"/><circle cx="12.5" cy="15" r="1.3"/>',
@@ -1000,7 +1022,7 @@ var NAV=[
  {g:'Network',items:[['pstaff','Staff & vendors','badge'],['ccs','CCS directory','chat'],
    ['fms','FMS tracker','bank']]},
  {g:'Work',items:[['sessions','Sessions','sess'],['tasks','Tasks','task']]},
- {g:'Money',items:[['billing','Billing','bill'],['income','Other income','up'],
+ {g:'Money',items:[['billing','Billing','bill'],['income','Other income','up'],['expenses','Expenses','rcpt'],
    ['revenue','Revenue','money'],['close','Month-end close','calchk']]},
  {g:'Oversight',items:[['compliance','Compliance','comp'],['compcal','Compliance calendar','calchk'],
    ['coi','COI firewall','lock'],['ref','DDA reference','book']]},
@@ -1008,6 +1030,7 @@ var NAV=[
    ['history','Change history','hist'],['data','Data','down'],['settings','Settings','set']]}
 ];
 function navCount(k){
+  if(k==='expenses')return (typeof txNeed==='function'?txNeed():0)||'';
   if(k==='caseload')return db.participants.filter(function(p){return p.status!=='closed';}).length||'';
   if(k==='tasks')return db.tasks.filter(function(t){return !t.done;}).length||'';
   if(k==='sessions')return db.sessions.filter(function(s){return s.stage==='logged';}).length||'';
@@ -1052,7 +1075,7 @@ function renderTabs(){
     return '<button class="'+(route===t[0]?'on':'')+'" onclick="go(\''+t[0]+'\')">'+
       ico(t[2])+'<span>'+esc(t[1])+'</span>'+
       (c?'<i class="dot">'+c+'</i>':'')+'</button>';}).join('');
-  var more=['calendar','meetings','tasks','income','revenue','team','compliance','data','settings',
+  var more=['calendar','meetings','tasks','income','expenses','revenue','team','compliance','data','settings',
     'pstaff','ccs','fms','compcal','coi','ref','history','close'].indexOf(route)>-1;
   h+='<button class="'+(more?'on':'')+'" onclick="document.body.classList.add(\'navopen\')">'+
     '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/>'+
@@ -1113,7 +1136,7 @@ function renderAll(){renderNav();
   var v=document.getElementById('view');
   var map={today:'vToday',caseload:'vCaseload',referrals:'vReferrals',meetings:'vMeetings',calendar:'vCalendar',
     sessions:'vSessions',tasks:'vTasks',billing:'vBilling',revenue:'vRevenue',team:'vTeam',
-    compliance:'vCompliance',income:'vIncome',data:'vData',settings:'vSettings',
+    compliance:'vCompliance',income:'vIncome',expenses:'vExpenses',data:'vData',settings:'vSettings',
     pstaff:'vPStaff',ccs:'vCCS',fms:'vFMS',compcal:'vCompCal',coi:'vCOI',ref:'vRef',history:'vHistory',close:'vClose'};
   var fn=window[map[route]];
   v.innerHTML=(typeof fn==='function')?fn():'';
@@ -2626,7 +2649,7 @@ function vSettings(){
     '<div class="note" style="margin-top:14px">Changing the rate affects future calculations and any invoice you regenerate. Invoices already created keep the rate they were issued at.</div>'+
     '</div></div>';
 
-  h+=setBilling()+setWords()+setServices();
+  h+=setBilling()+setWords()+setServices()+setExpenses();
 
   /* TARGET */
   h+='<div class="card"><div class="cardhd"><h3>Monthly target</h3><span class="sub">Drives the pace tracker</span></div>'+
@@ -2795,7 +2818,7 @@ function importJSON(inp){
   rd.onerror=function(){toast('Could not read that file');};
   rd.readAsText(f);inp.value='';}
 function mergeIn(d){
-  ['participants','sessions','invoices','staff','tasks','meetings','leads','income','coi'].forEach(function(k){
+  ['participants','sessions','invoices','staff','tasks','meetings','leads','income','expenses','coi'].forEach(function(k){
     (d[k]||[]).forEach(function(row){
       if(byId(db[k],row.id))row.id=uid();
       db[k].push(row);});});
@@ -2806,10 +2829,10 @@ function mergeIn(d){
   toast((d.participants||[]).length+' participants added');}
 function wipeAll(){
   var n=db.participants.length+db.sessions.length+db.invoices.length+
-        db.meetings.length+db.leads.length+db.income.length+db.staff.length+db.tasks.length;
+        db.meetings.length+db.leads.length+db.income.length+db.staff.length+db.tasks.length+db.expenses.length;
   ask({title:'Erase every record in this browser?',
     body:'<b>'+n+' record'+(n===1?'':'s')+'</b> \u2014 participants, sessions, meetings, referrals, '+
-      'invoices, income, team and tasks \u2014 will be permanently deleted from this device. '+
+      'invoices, income, expenses, team and tasks \u2014 will be permanently deleted from this device. '+
       (SYNC.on?'Sync is on, so they are also removed from your synced copy and your other devices. ':'')+'This cannot be undone.',
     ok:'Erase everything',danger:true,alt:'Export a backup first',
     onAlt:function(){exportJSON();setTimeout(wipeAll,900);},
@@ -3102,6 +3125,7 @@ function vData(){
     '<button class="btn" onclick="exportMeetCSV()">'+ico('down')+'Meetings</button>'+
     '<button class="btn" onclick="exportLeadCSV()">'+ico('down')+'Referrals</button>'+
     '<button class="btn" onclick="exportIncCSV()">'+ico('down')+'Other income</button>'+
+    '<button class="btn" onclick="exportExpCSV()">'+ico('down')+'Expenses</button>'+
     '<button class="btn" onclick="exportPStaffCSV()">'+ico('down')+'Participant staff</button>'+
     '<button class="btn" onclick="exportTeamCSV()">'+ico('down')+'Team</button>'+
     '<button class="btn" onclick="exportCcsCSV()">'+ico('down')+'CCS directory</button>'+
@@ -3115,6 +3139,496 @@ function vData(){
     '<div style="font-size:12.5px;color:var(--mutedfg);margin-top:3px">Participants, sessions, meetings, invoices, team and tasks. Cannot be undone.</div></div>'+
     '<button class="btn dgr" onclick="wipeAll()">'+ico('trash')+'Erase everything</button></div></div></div>';
   return h;}
+
+/* ===================== EXPENSES =====================
+   What the practice spends. One record per expense in db.expenses; a repeating bill is a rule in
+   the same list (kind "rule") that adds its own entries as their dates arrive. Categories follow
+   the expense lines of Schedule C (Form 1040) and are kept, with any budget, in settings. */
+var EX_DEF=[
+ ['adv','Advertising','Line 8',100,1],
+ ['car','Car and truck expenses','Line 9',100,1],
+ ['comm','Commissions and fees','Line 10',100,1],
+ ['contract','Contract labor','Line 11',100,1],
+ ['depl','Depletion','Line 12',100,0],
+ ['depr','Depreciation and section 179','Line 13',100,1],
+ ['benefit','Employee benefit programs','Line 14',100,0],
+ ['ins','Insurance (other than health)','Line 15',100,1],
+ ['interest','Interest','Line 16',100,1],
+ ['legal','Legal and professional services','Line 17',100,1],
+ ['office','Office expense','Line 18',100,1],
+ ['pension','Pension and profit-sharing plans','Line 19',100,0],
+ ['rent','Rent or lease','Line 20',100,1],
+ ['repair','Repairs and maintenance','Line 21',100,1],
+ ['supplies','Supplies','Line 22',100,1],
+ ['tax','Taxes and licenses','Line 23',100,1],
+ ['travel','Travel','Line 24a',100,1],
+ ['meals','Meals','Line 24b',50,1],
+ ['util','Utilities','Line 25',100,1],
+ ['wages','Wages','Line 26',100,0],
+ ['software','Software and subscriptions','Part V, other expenses',100,1],
+ ['phone','Phone and internet','Line 25',100,1],
+ ['training','Training and continuing education','Part V, other expenses',100,1],
+ ['dues','Dues and memberships','Part V, other expenses',100,1],
+ ['bank','Bank and payment fees','Part V, other expenses',100,1],
+ ['other','Other business expenses','Part V, other expenses',100,1]];
+var EX_PAY=['Business checking','Business debit card','Business credit card','Personal card, to reimburse','Cash'];
+var EX_MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+var EXV={tab:'list',y:'',m:'',q:'',cat:'',st:'',ids:[],rids:[],all:false,cur:''};
+
+function exDefCats(){return EX_DEF.map(function(d){return {k:d[0],n:d[1],line:d[2],ded:d[3],on:!!d[4],b:0,per:'m'};});}
+/* the saved list when there is one; otherwise the tax-form list, built fresh so settings stay untouched */
+function exCats(){var c=db.meta.exCats;return (Array.isArray(c)&&c.length)?c:exDefCats();}
+function exHas(k){var c=exCats();for(var i=0;i<c.length;i++)if(c[i].k===k)return true;return false;}
+function exCat(k){var c=exCats();for(var i=0;i<c.length;i++)if(c[i].k===k)return c[i];
+  return {k:k||'',n:'Not categorized',line:'Not mapped',ded:100,on:false,b:0,per:'m'};}
+function exPct(c){var d=Number(c.ded);return (isNaN(d)||d<0||d>100)?100:d;}
+function exList(){return db.expenses.filter(function(e){return e&&e.kind!=='rule';});}
+function exRules(){return db.expenses.filter(function(e){return e&&e.kind==='rule';});}
+function exAmt(e){return Number(e.amount)||0;}
+function exDed(e){return r2(exAmt(e)*exPct(exCat(e.cat))/100);}
+function exSum(a){return r2(a.reduce(function(x,e){return x+exAmt(e);},0));}
+function exPer(){return EXV.y+(EXV.m?'-'+EXV.m:'');}
+function exIn(p){return exList().filter(function(e){return String(e.date||'').slice(0,p.length)===p;});}
+function exPerLabel(){return EXV.m?EX_MON[+EXV.m-1]+' '+EXV.y:EXV.y;}
+function exGone(id){return !!(db.gone&&db.gone.expenses&&db.gone.expenses[id]!==undefined);}
+function exDays(a,b){var x=String(a).split('-'),y=String(b).split('-');
+  if(x.length!==3||y.length!==3)return 9999;
+  return Math.round((Date.UTC(+x[0],+x[1]-1,+x[2])-Date.UTC(+y[0],+y[1]-1,+y[2]))/86400000);}
+function exYears(){
+  var s={},t=todayISO().slice(0,4);s[t]=1;
+  db.expenses.forEach(function(e){var y=String((e&&e.date)||'').slice(0,4);if(/^\d{4}$/.test(y))s[y]=1;});
+  db.income.forEach(function(r){var y=String(r.date||'').slice(0,4);if(/^\d{4}$/.test(y))s[y]=1;});
+  db.invoices.forEach(function(i){var y=String(i.paidDate||'').slice(0,4);if(/^\d{4}$/.test(y))s[y]=1;});
+  return Object.keys(s).sort().reverse();}
+/* whether an expense has been checked against a statement, and how */
+function exStat(e){
+  if(e.rec)return ['ok',(e.seen&&e.seen!=='email')?'Bank matched':'Matched'];
+  if(e.seen==='email')return ['info','Receipt found'];
+  return ['','Not matched'];}
+function exHref(v){v=String(v||'').trim();return /^https?:\/\/[^\s"'<>]+$/i.test(v)?v:'';}
+
+/* ---------- repeating bills ---------- */
+function exDueDates(r,through){
+  var out=[],p=String(r.first||'').split('-');if(p.length!==3)return out;
+  var y=+p[0],m=+p[1],d=+p[2],n=0;if(!y||!m||!d)return out;
+  while(n<240){
+    var yy=r.every==='y'?y+n:y+Math.floor((m-1+n)/12),mm=r.every==='y'?m:((m-1+n)%12)+1;
+    var dd=Math.min(d,new Date(yy,mm,0).getDate()),iso=yy+'-'+pad(mm)+'-'+pad(dd);
+    if(iso>through||(r.until&&iso>r.until))break;
+    if(!r.upto||iso>r.upto)out.push(iso);
+    n++;}
+  return out;}
+function exNext(r){
+  if(r.off)return '';
+  var p=String(r.first||'').split('-');if(p.length!==3)return '';
+  var y=+p[0],m=+p[1],d=+p[2],t=todayISO();
+  for(var n=0;n<480;n++){
+    var yy=r.every==='y'?y+n:y+Math.floor((m-1+n)/12),mm=r.every==='y'?m:((m-1+n)%12)+1;
+    var dd=Math.min(d,new Date(yy,mm,0).getDate()),iso=yy+'-'+pad(mm)+'-'+pad(dd);
+    if(r.until&&iso>r.until)return '';
+    if(iso>t&&(!r.upto||iso>r.upto))return iso;}
+  return '';}
+/* adds the entries whose dates have arrived; waits until a synced copy has been read */
+function exRecurRun(){
+  if(typeof SYNC==='object'&&SYNC&&SYNC.db&&!SYNC.live)return 0;
+  var t=todayISO(),made=0,moved=false;
+  exRules().forEach(function(r){
+    if(r.off)return;
+    exDueDates(r,t).forEach(function(iso){
+      var id=r.id+'-'+iso.replace(/-/g,'');
+      if(!byId(db.expenses,id)&&!exGone(id)){
+        db.expenses.push({id:id,date:iso,vendor:r.vendor||'',amount:Number(r.amount)||0,cat:r.cat||'other',
+          paid:r.paid||'',link:'',note:r.note||'',rule:r.id,rec:false});made++;}
+      r.upto=iso;moved=true;});});
+  if(moved)save();
+  return made;}
+
+/* ---------- money in, for the profit view: what was received in a month ---------- */
+function exMoneyIn(mk){
+  var b=0,o=0;
+  db.invoices.forEach(function(i){
+    if(i.stage==='void')return;
+    var g=(typeof invGot==='function')?invGot(i):(Number(i.paidAmount)||0);
+    if(g>0&&monthKey(i.paidDate||i.date||'')===mk)b+=g;});
+  db.income.forEach(function(r){if(r.status==='paid'&&monthKey(r.date)===mk)o+=Number(r.amount)||0;});
+  return {b:r2(b),o:r2(o)};}
+function exNet(p){
+  var b=0,o=0,months=[];
+  if(p.length===7)months=[p];else for(var m=1;m<=12;m++)months.push(p+'-'+pad(m));
+  months.forEach(function(mk){var x=exMoneyIn(mk);b+=x.b;o+=x.o;});
+  var out=exSum(exIn(p));
+  return {b:r2(b),o:r2(o),out:out,net:r2(b+o-out)};}
+function exBudFor(c,p){
+  var b=Number(c.b)||0;if(b<=0)return 0;
+  var yr=c.per==='y'?b:b*12;
+  return r2(p.length===7?yr/12:yr);}
+function exByCat(p){
+  var m={};exIn(p).forEach(function(e){var k=exHas(e.cat)?e.cat:'';m[k]=(m[k]||0)+exAmt(e);});
+  return Object.keys(m).map(function(k){return {c:exCat(k),v:r2(m[k])};}).sort(function(a,b){return b.v-a.v;});}
+
+/* ===================== PAGE ===================== */
+function vExpenses(){
+  exRecurRun();
+  var yrs=exYears();if(!EXV.y||yrs.indexOf(EXV.y)<0)EXV.y=yrs[0];
+  var feed=typeof txTab==='function',need=feed?txNeed():0;
+  var tabs=[['list','Expenses'],['spend','Spending'],['budget','Budget'],['profit','Profit'],['tax','Tax summary']];
+  if(feed)tabs.push(['inbox','To review'+(need?' \u00b7 '+need:'')]);
+  if(!tabs.some(function(t){return t[0]===EXV.tab;}))EXV.tab='list';
+  var p=exPer(),rows=exIn(p),tot=exSum(rows),net=exNet(p);
+  var h=hd('Money out','Expenses',
+    'What the practice spends, by category and month, set against a budget and ready for tax time.',
+    '<select class="hdsel" aria-label="Year" onchange="EXV.y=this.value;renderAll()">'+
+      yrs.map(function(y){return opt(y,y,EXV.y);}).join('')+'</select>'+
+    '<select class="hdsel" aria-label="Month" onchange="EXV.m=this.value;renderAll()">'+opt('','All year',EXV.m)+
+      EX_MON.map(function(n,i){return opt(pad(i+1),n,EXV.m);}).join('')+'</select>'+
+    '<button class="btn pri" onclick="newExp()">'+ico('plus')+'Log expense</button>'+
+    '<button class="btn" onclick="newExp(1)">'+ico('rcpt')+'Add recurring</button>');
+  if(!db.expenses.length&&!need&&EXV.tab!=='inbox')
+    return h+'<div class="card">'+emptyBox('rcpt','No expenses logged yet',
+      'Log what the practice pays for: software, phone, insurance, training, supplies. Each one lands in a tax-form category, counts against its budget and comes off your profit.',
+      '<button class="btn pri" onclick="newExp()">'+ico('plus')+'Log the first expense</button>')+'</div>'+
+      (feed?txBanner():'');
+  var bud=0,bspent=0;
+  exCats().forEach(function(c){var b=exBudFor(c,p);if(b>0){bud+=b;
+    bspent+=exSum(rows.filter(function(e){return e.cat===c.k;}));}});
+  var ded=r2(rows.reduce(function(x,e){return x+exDed(e);},0));
+  h+='<div class="tiles" style="margin-bottom:22px">'+
+    tile('Spent',money0(tot),rows.length+' expense'+(rows.length===1?'':'s')+' in '+exPerLabel(),'')+
+    tile('Budget used',bud>0?Math.round(bspent/bud*100)+'%':'\u2014',
+      bud>0?money0(bspent)+' of '+money0(bud):'No budget set',(bud>0&&bspent>bud)?'crt':'')+
+    tile('Net profit',(net.net<0?'-':'')+money0(Math.abs(net.net)),'received minus spent',net.net<0?'crt':'')+
+    tile('Deductible',money0(ded),'for the tax summary','')+'</div>';
+  h+='<div class="filters noprint"><div class="segs">'+tabs.map(function(t){
+    return '<button class="'+(EXV.tab===t[0]?'on':'')+'" onclick="EXV.tab=\''+t[0]+'\';renderAll()">'+esc(t[1])+'</button>';}).join('')+'</div></div>';
+  if(EXV.tab==='spend')h+=exTabSpend(p);
+  else if(EXV.tab==='budget')h+=exTabBudget(p,rows);
+  else if(EXV.tab==='profit')h+=exTabProfit();
+  else if(EXV.tab==='tax')h+=exTabTax();
+  else if(EXV.tab==='inbox')h+=txTab();
+  else h+=exTabList();
+  return h;}
+
+/* ---------- the list ---------- */
+function exShown(){
+  var q=String(EXV.q||'').toLowerCase().trim();
+  return exIn(exPer()).filter(function(e){
+    if(EXV.cat&&e.cat!==EXV.cat)return false;
+    if(EXV.st==='yes'&&!e.rec)return false;
+    if(EXV.st==='no'&&e.rec)return false;
+    if(q&&(String(e.vendor||'')+' '+String(e.note||'')+' '+String(e.paid||'')+' '+exCat(e.cat).n).toLowerCase().indexOf(q)<0)return false;
+    return true;}).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0;});}
+function exRowsHtml(){
+  var list=exShown(),cap=EXV.all?list.length:Math.min(list.length,200),h='';
+  EXV.ids=[];
+  if(!list.length)return '<div class="cardbd">'+emptyBox('rcpt','Nothing matches','No expense fits this period and these filters.','',true)+'</div>';
+  h+='<div class="tscroll"><table class="tbl"><thead><tr><th>Date</th><th>Payee</th><th>Category</th>'+
+    '<th>Paid with</th><th class="r">Amount</th><th>Statement</th><th></th></tr></thead><tbody>';
+  for(var i=0;i<cap;i++){
+    var e=list[i],st=exStat(e),n=EXV.ids.push(e.id)-1,u=exHref(e.link);
+    h+='<tr style="cursor:pointer" onclick="editExp(EXV.ids['+n+'])">'+
+      '<td class="num">'+fmtS(e.date)+'</td>'+
+      '<td class="nm">'+esc(e.vendor||'\u2014')+
+        ((e.rule||e.note)?'<div class="sub2">'+(e.rule?'Recurring':'')+(e.rule&&e.note?' \u00b7 ':'')+esc(String(e.note||'').slice(0,70))+'</div>':'')+'</td>'+
+      '<td><span class="tag">'+esc(exCat(e.cat).n)+'</span></td>'+
+      '<td>'+esc(e.paid||'\u2014')+'</td>'+
+      '<td class="r num">'+money(exAmt(e))+'</td>'+
+      '<td><span class="pill '+st[0]+'">'+st[1]+'</span></td>'+
+      '<td>'+(u?'<a class="btn ghost sm" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">Receipt</a>':
+        (e.link?'<span class="sub2" title="'+esc(e.link)+'">On file</span>':''))+'</td></tr>';}
+  h+='<tr><td colspan="4" class="nm">'+list.length+' shown</td><td class="r num nm">'+money(exSum(list))+'</td><td colspan="2"></td></tr>';
+  h+='</tbody></table></div>';
+  if(cap<list.length)h+='<div class="cardbd"><button class="btn sm" onclick="EXV.all=true;exListPaint()">Show all '+list.length+'</button></div>';
+  return h;}
+function exListPaint(){var e=document.getElementById('ex_rows');if(e)e.innerHTML=exRowsHtml();}
+function exTabList(){
+  var used={};exIn(exPer()).forEach(function(e){used[e.cat]=1;});
+  var h='<div class="filters noprint">'+
+    '<input type="text" aria-label="Filter expenses" placeholder="Filter by payee or note\u2026" value="'+esc(EXV.q)+'" oninput="EXV.q=this.value;exListPaint()">'+
+    '<select aria-label="Filter by category" onchange="EXV.cat=this.value;exListPaint()">'+opt('','Every category',EXV.cat)+
+      exCats().filter(function(c){return used[c.k];}).map(function(c){return opt(c.k,c.n,EXV.cat);}).join('')+'</select>'+
+    '<select aria-label="Filter by statement match" onchange="EXV.st=this.value;exListPaint()">'+
+      opt('','Matched or not',EXV.st)+opt('no','Not matched yet',EXV.st)+opt('yes','Matched',EXV.st)+'</select>'+
+    '</div>';
+  h+='<div class="card" id="ex_rows">'+exRowsHtml()+'</div>';
+  var rules=exRules();EXV.rids=[];
+  if(rules.length){
+    h+='<div class="sechd">Recurring</div><div class="card"><div class="cardbd flush">';
+    rules.forEach(function(r){
+      var n=EXV.rids.push(r.id)-1,nx=exNext(r);
+      h+='<div class="spread" style="padding:13px 18px;border-bottom:1px solid var(--border)">'+
+        '<div style="min-width:0"><b style="display:block">'+esc(r.vendor||'\u2014')+'</b>'+
+        '<span style="font-size:12.5px;color:var(--mutedfg)">'+money(Number(r.amount)||0)+(r.every==='y'?' every year':' every month')+
+          ' \u00b7 '+esc(exCat(r.cat).n)+(r.off?' \u00b7 paused':nx?' \u00b7 next '+fmtS(nx):' \u00b7 ended')+'</span></div>'+
+        '<button class="btn ghost sm" onclick="editRule(EXV.rids['+n+'])">'+ico('edit')+'Edit</button></div>';});
+    h+='</div></div>';}
+  return h;}
+
+/* ---------- spending by category and by month ---------- */
+function exTabSpend(p){
+  var by=exByCat(p),tot=by.reduce(function(x,r){return x+r.v;},0),h='';
+  h+='<div class="card"><div class="cardhd"><h3>By category</h3><span class="sub">'+esc(exPerLabel())+'</span></div><div class="cardbd">';
+  if(!by.length)h+=emptyBox('rcpt','Nothing spent','No expenses in '+exPerLabel()+'.','',true);
+  by.forEach(function(r){
+    h+='<div class="exbar"><div class="spread"><span>'+esc(r.c.n)+'</span>'+
+      '<span class="num">'+money(r.v)+' \u00b7 '+(tot?Math.round(r.v/tot*100):0)+'%</span></div>'+
+      '<div class="bar"><i style="width:'+(by[0].v?Math.max(2,r.v/by[0].v*100):0)+'%"></i></div></div>';});
+  h+='</div></div>';
+  /* the year, month by month */
+  var y=EXV.y,all=exIn(y),cm={},mt=[],k;
+  for(k=0;k<12;k++)mt.push(0);
+  all.forEach(function(e){var c=exHas(e.cat)?e.cat:'',m=+String(e.date).slice(5,7)-1;
+    if(m<0||m>11)return;(cm[c]=cm[c]||[0,0,0,0,0,0,0,0,0,0,0,0])[m]+=exAmt(e);mt[m]+=exAmt(e);});
+  var keys=Object.keys(cm).sort(function(a,b){
+    return cm[b].reduce(function(x,v){return x+v;},0)-cm[a].reduce(function(x,v){return x+v;},0);});
+  h+='<div class="sechd">Month by month, '+esc(y)+'</div><div class="card">';
+  if(!keys.length)h+='<div class="cardbd">'+emptyBox('rcpt','Nothing spent','No expenses in '+y+'.','',true)+'</div>';
+  else{
+    h+='<div class="tscroll"><table class="tbl exgrid"><thead><tr><th>Category</th>'+
+      EX_MON.map(function(n){return '<th class="r">'+n.slice(0,3)+'</th>';}).join('')+'<th class="r">Total</th></tr></thead><tbody>';
+    keys.forEach(function(c){
+      var t=cm[c].reduce(function(x,v){return x+v;},0);
+      h+='<tr><td class="nm">'+esc(exCat(c).n)+'</td>'+cm[c].map(function(v){
+        return '<td class="r num">'+(v?money0(v):'<span class="exz">\u2013</span>')+'</td>';}).join('')+
+        '<td class="r num nm">'+money0(t)+'</td></tr>';});
+    h+='<tr><td class="nm">All spending</td>'+mt.map(function(v){return '<td class="r num nm">'+(v?money0(v):'<span class="exz">\u2013</span>')+'</td>';}).join('')+
+      '<td class="r num nm">'+money0(exSum(all))+'</td></tr></tbody></table></div>';}
+  return h+'</div>';}
+
+/* ---------- budget ---------- */
+function exTabBudget(p,rows){
+  var list=[],h='';
+  exCats().forEach(function(c){
+    var b=exBudFor(c,p),s=exSum(rows.filter(function(e){return e.cat===c.k;}));
+    if(b>0||s>0)list.push({c:c,b:b,s:s});});
+  var any=list.some(function(r){return r.b>0;});
+  h+='<div class="card"><div class="cardhd"><h3>Budget</h3><span class="sub">'+esc(exPerLabel())+
+    (EXV.m?' \u00b7 one month of each budget':' \u00b7 the full year of each budget')+'</span></div><div class="cardbd">';
+  if(!any)h+=emptyBox('money','No budget set yet',
+    'Give a category a monthly or yearly amount in Settings and this page shows how much of it is used.',
+    '<button class="btn pri" onclick="exToSettings()">Set budgets</button>',true);
+  else{
+    list.sort(function(a,b){return (b.b?b.s/b.b:-1)-(a.b?a.s/a.b:-1);}).forEach(function(r){
+      var pct=r.b?r.s/r.b*100:0,over=r.b>0&&r.s>r.b+0.004;
+      h+='<div class="exbar"><div class="spread"><span>'+esc(r.c.n)+'</span><span class="num">'+
+        (r.b?money(r.s)+' of '+money(r.b)+' \u00b7 '+Math.round(pct)+'%':money(r.s)+' \u00b7 no budget')+'</span></div>'+
+        (r.b?'<div class="bar"><i class="'+(over?'over':'okb')+'" style="width:'+Math.min(100,pct)+'%"></i></div>'+
+          '<div class="exsub" style="color:'+(over?'var(--crit)':'var(--mutedfg)')+'">'+
+          (over?'Over by '+money(r.s-r.b):money(r.b-r.s)+' left')+'</div>':'')+'</div>';});
+    h+='<div class="row" style="margin-top:16px"><button class="btn sm" onclick="exToSettings()">Change budgets</button></div>';}
+  return h+'</div></div>';}
+function exToSettings(){go('settings');setTimeout(function(){
+  var e=document.getElementById('excats');if(e&&e.scrollIntoView)try{e.scrollIntoView({block:'start'});}catch(x){}},60);}
+
+/* ---------- profit ---------- */
+function exTabProfit(){
+  var y=EXV.y,now=todayISO().slice(0,7),T={b:0,o:0,out:0,net:0},h='';
+  h+='<div class="card"><div class="cardhd"><h3>Profit, '+esc(y)+'</h3><span class="sub">Money received minus money spent</span></div>'+
+    '<div class="tscroll"><table class="tbl"><thead><tr><th>Month</th><th class="r">Brokerage received</th>'+
+    '<th class="r">Other income</th><th class="r">Spent</th><th class="r">Net</th></tr></thead><tbody>';
+  for(var m=1;m<=12;m++){
+    var mk=y+'-'+pad(m),x=exNet(mk),fut=mk>now;
+    T.b+=x.b;T.o+=x.o;T.out+=x.out;T.net+=x.net;
+    h+='<tr'+(fut&&!x.b&&!x.o&&!x.out?' class="exfut"':'')+'><td class="nm">'+EX_MON[m-1]+'</td>'+
+      '<td class="r num">'+(x.b?money0(x.b):'\u2013')+'</td><td class="r num">'+(x.o?money0(x.o):'\u2013')+'</td>'+
+      '<td class="r num">'+(x.out?money0(x.out):'\u2013')+'</td>'+
+      '<td class="r num nm"'+(x.net<0?' style="color:var(--crit)"':'')+'>'+((x.b||x.o||x.out)?(x.net<0?'-':'')+money0(Math.abs(x.net)):'\u2013')+'</td></tr>';}
+  h+='<tr><td class="nm">'+esc(y)+'</td><td class="r num nm">'+money0(T.b)+'</td><td class="r num nm">'+money0(T.o)+'</td>'+
+    '<td class="r num nm">'+money0(T.out)+'</td><td class="r num nm"'+(T.net<0?' style="color:var(--crit)"':'')+'>'+
+    (T.net<0?'-':'')+money0(Math.abs(T.net))+'</td></tr></tbody></table></div></div>';
+  h+='<div class="note" style="margin-top:14px">Counted when the money moves: an invoice counts in the month its payment was recorded, other income in the month it was received, an expense on its date.</div>';
+  return h;}
+
+/* ---------- tax summary ---------- */
+function exLineOrder(l){var m=/^Line (\d+)([a-z]?)/.exec(String(l||''));return m?(+m[1])*10+(m[2]?m[2].charCodeAt(0)-96:0):9999;}
+function exTaxRows(y){
+  var m={};
+  exIn(y).forEach(function(e){var c=exCat(exHas(e.cat)?e.cat:''),k=c.k;
+    if(!m[k])m[k]={c:c,v:0,d:0};m[k].v+=exAmt(e);m[k].d+=exDed(e);});
+  return Object.keys(m).map(function(k){m[k].v=r2(m[k].v);m[k].d=r2(m[k].d);return m[k];}).sort(function(a,b){
+    var x=exLineOrder(a.c.line)-exLineOrder(b.c.line);return x||a.c.n.localeCompare(b.c.n);});}
+function exTabTax(){
+  var y=EXV.y,rows=exTaxRows(y),tv=0,td=0,h='';
+  h+='<div class="card"><div class="cardhd"><h3>Tax summary, '+esc(y)+'</h3><span class="sub">By Schedule C line</span></div>';
+  if(!rows.length)h+='<div class="cardbd">'+emptyBox('rcpt','Nothing to total','No expenses dated in '+y+'.','',true)+'</div>';
+  else{
+    h+='<div class="tscroll"><table class="tbl"><thead><tr><th>Tax line</th><th>Category</th><th class="r">Spent</th>'+
+      '<th class="r">Deductible</th><th class="r">Deductible amount</th></tr></thead><tbody>';
+    rows.forEach(function(r){tv+=r.v;td+=r.d;
+      h+='<tr><td>'+esc(r.c.line||'Not mapped')+'</td><td class="nm">'+esc(r.c.n)+'</td><td class="r num">'+money(r.v)+'</td>'+
+        '<td class="r num">'+exPct(r.c)+'%</td><td class="r num nm">'+money(r.d)+'</td></tr>';});
+    h+='<tr><td class="nm" colspan="2">'+esc(y)+' total</td><td class="r num nm">'+money(tv)+'</td><td></td><td class="r num nm">'+money(td)+'</td></tr>'+
+      '</tbody></table></div>';}
+  h+='</div>';
+  h+='<div class="row noprint" style="margin-top:14px">'+
+    '<button class="btn pri" onclick="exportExpCSV(EXV.y)">'+ico('down')+'Every expense, '+esc(y)+' (CSV)</button>'+
+    '<button class="btn" onclick="exportTaxCSV(EXV.y)">'+ico('down')+'Summary by tax line (CSV)</button></div>';
+  h+='<div class="note" style="margin-top:14px">A working summary for a tax preparer, not tax advice. Lines follow the expense part of Schedule C (Form 1040) for tax year 2026, the form a sole proprietor or single-member LLC files; a business taxed another way uses a different form. Meals are set to 50%. The line and the percentage for each category can be changed in Settings.</div>';
+  return h;}
+function exportExpCSV(y){
+  exRecurRun();
+  var rows=[['Date','Payee','Category','Tax line','Amount','Deductible %','Deductible amount','Paid with','Matched to statement','Receipt','Notes']];
+  (y?exIn(String(y)):exList()).slice().sort(function(a,b){return a.date<b.date?-1:1;}).forEach(function(e){
+    var c=exCat(exHas(e.cat)?e.cat:'');
+    rows.push([fmt(e.date),e.vendor||'',c.n,c.line||'',exAmt(e),exPct(c),exDed(e),e.paid||'',e.rec?'Yes':'No',e.link||'',e.note||'']);});
+  dlCSV('expenses'+(y?'-'+y:''),rows);}
+function exportTaxCSV(y){
+  var rows=[['Tax line','Category','Spent','Deductible %','Deductible amount']],tv=0,td=0;
+  exTaxRows(String(y)).forEach(function(r){tv+=r.v;td+=r.d;rows.push([r.c.line||'',r.c.n,r.v,exPct(r.c),r.d]);});
+  rows.push(['Total','',r2(tv),'',r2(td)]);
+  dlCSV('tax-summary-'+y,rows);}
+
+/* ---------- add and edit ---------- */
+function exOpts(cur){
+  return exCats().filter(function(c){return c.on||c.k===cur;}).map(function(c){return opt(c.k,c.n,cur);}).join('');}
+function exDataList(id,vals){
+  var s={},o='';vals.forEach(function(v){v=String(v||'').trim();if(v&&!s[v.toLowerCase()]){s[v.toLowerCase()]=1;o+='<option value="'+esc(v)+'">';}});
+  return '<datalist id="'+id+'">'+o+'</datalist>';}
+function exForm(e,rep){
+  e=e||{};
+  var isNew=!e.id,cur=e.cat||'';
+  return '<div class="fg2">'+
+    fld('Paid to','<input id="x_vendor" type="text" list="x_vl" value="'+esc(e.vendor||'')+'" placeholder="Vendor or payee">')+
+    fld('Amount','<input id="x_amt" type="number" step="0.01" min="0" inputmode="decimal" value="'+esc(e.amount||'')+'">')+
+    '</div><div class="fg2">'+
+    fld('Date','<input id="x_date" type="date" value="'+esc(e.date||todayISO())+'">')+
+    fld('Category','<select id="x_cat">'+(cur?'':opt('','Choose a category',''))+exOpts(cur)+'</select>')+
+    '</div><div class="fg2">'+
+    fld('Paid with','<input id="x_paid" type="text" list="x_pl" value="'+esc(e.paid||'')+'" placeholder="Card or account">')+
+    (isNew?fld('Repeats','<select id="x_every">'+opt('','Does not repeat',rep?'m':'')+opt('m','Every month',rep?'m':'')+opt('y','Every year',rep?'m':'')+'</select>',
+      'A repeating expense is added on its date each time.'):'<div></div>')+
+    '</div>'+
+    fld('Receipt','<input id="x_link" type="text" value="'+esc(e.link||'')+'" placeholder="Link to the receipt, or where it is filed">')+
+    fld('Notes','<textarea id="x_note">'+esc(e.note||'')+'</textarea>')+
+    '<label class="exck"><input type="checkbox" class="ckbx" id="x_rec"'+(e.rec?' checked':'')+'> Matched to a bank or card statement</label>'+
+    ((e.tx&&typeof txSourceLine==='function')?txSourceLine(e):'')+
+    exDataList('x_vl',db.expenses.map(function(x){return x.vendor;}))+
+    exDataList('x_pl',EX_PAY.concat(db.expenses.map(function(x){return x.paid;})));}
+function newExp(rep){
+  openSheet(rep?'Add recurring expense':'Log expense',rep?'Added on its date each time':'Money the practice spent',exForm({},rep),
+    '<button class="btn ghost" onclick="closeSheet()">Cancel</button>'+
+    '<button class="btn pri" onclick="saveExp()">Save</button>');}
+function editExp(id){
+  var e=byId(db.expenses,id);if(!e||e.kind==='rule')return;
+  EXV.cur=id;
+  openSheet('Expense',e.vendor||'',exForm(e),
+    '<button class="btn dgr" onclick="delExp(EXV.cur)">'+ico('trash')+'Delete</button>'+
+    '<span style="flex:1"></span><button class="btn ghost" onclick="closeSheet()">Cancel</button>'+
+    '<button class="btn pri" onclick="saveExp(EXV.cur)">Save</button>');}
+function exRead(){
+  var el=document.getElementById('x_rec');
+  return {vendor:val('x_vendor').slice(0,120),amount:r2(numv('x_amt')),date:val('x_date'),cat:val('x_cat'),
+    paid:val('x_paid').slice(0,80),link:val('x_link').slice(0,500),note:val('x_note').slice(0,2000),rec:!!(el&&el.checked)};}
+function saveExp(id){
+  var d=exRead(),ev=id?'':val('x_every');
+  if(!d.vendor){toast('Say who was paid');return;}
+  if(!d.amount||d.amount<=0){toast('Enter an amount');return;}
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d.date)){toast('Pick a date');return;}
+  if(!d.cat){toast('Pick a category');return;}
+  if(id){var e=byId(db.expenses,id);if(!e)return;for(var k in d)e[k]=d[k];
+    save();closeSheet();renderAll();toast('Updated');return;}
+  if(ev){
+    db.expenses.push({id:uid(),kind:'rule',vendor:d.vendor,amount:d.amount,cat:d.cat,paid:d.paid,note:d.note,
+      every:ev,first:d.date,until:'',upto:'',off:false});
+    save();var n=exRecurRun();closeSheet();renderAll();
+    toast('Recurring expense saved'+(n?' \u00b7 '+n+' added':''));return;}
+  d.id=uid();db.expenses.push(d);
+  save();closeSheet();renderAll();toast('Logged \u00b7 '+money(d.amount));}
+function delExp(id){
+  ask({title:'Delete this expense?',body:'It comes off your spending, budget and tax totals.',
+    ok:'Delete expense',danger:true,onOk:function(){
+      var e=byId(db.expenses,id);
+      db.expenses=db.expenses.filter(function(r){return r.id!==id;});
+      save();
+      if(e&&e.tx&&typeof txSet==='function')txSet(e.tx,{status:'dismissed'});
+      closeSheet();renderAll();toast('Deleted');}});}
+function ruleForm(r){
+  return '<div class="fg2">'+
+    fld('Paid to','<input id="r_vendor" type="text" value="'+esc(r.vendor||'')+'">')+
+    fld('Amount each time','<input id="r_amt" type="number" step="0.01" min="0" inputmode="decimal" value="'+esc(r.amount||'')+'">')+
+    '</div><div class="fg2">'+
+    fld('Category','<select id="r_cat">'+exOpts(r.cat)+'</select>')+
+    fld('Paid with','<input id="r_paid" type="text" list="r_pl" value="'+esc(r.paid||'')+'">')+
+    '</div><div class="fg3">'+
+    fld('Repeats','<select id="r_every">'+opt('m','Every month',r.every)+opt('y','Every year',r.every)+'</select>')+
+    fld('First date','<input id="r_first" type="date" value="'+esc(r.first||'')+'">')+
+    fld('Ends','<input id="r_until" type="date" value="'+esc(r.until||'')+'">','Leave empty to keep going')+
+    '</div>'+
+    fld('Notes','<textarea id="r_note">'+esc(r.note||'')+'</textarea>')+
+    '<label class="exck"><input type="checkbox" class="ckbx" id="r_off"'+(r.off?' checked':'')+'> Paused: add nothing until this is unticked</label>'+
+    '<div class="note" style="margin-top:12px">Changes apply to entries added from now on. Expenses already added stay as they are.</div>'+
+    exDataList('r_pl',EX_PAY.concat(db.expenses.map(function(x){return x.paid;})));}
+function editRule(id){
+  var r=byId(db.expenses,id);if(!r||r.kind!=='rule')return;
+  EXV.cur=id;
+  openSheet('Recurring expense',r.vendor||'',ruleForm(r),
+    '<button class="btn dgr" onclick="delRule(EXV.cur)">'+ico('trash')+'Stop and remove</button>'+
+    '<span style="flex:1"></span><button class="btn ghost" onclick="closeSheet()">Cancel</button>'+
+    '<button class="btn pri" onclick="saveRule(EXV.cur)">Save</button>');}
+function saveRule(id){
+  var r=byId(db.expenses,id);if(!r)return;
+  var el=document.getElementById('r_off'),v=val('r_vendor').slice(0,120),a=r2(numv('r_amt')),f=val('r_first'),u=val('r_until');
+  if(!v){toast('Say who is paid');return;}
+  if(!a||a<=0){toast('Enter an amount');return;}
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(f)){toast('Pick the first date');return;}
+  if(u&&!/^\d{4}-\d{2}-\d{2}$/.test(u)){toast('Check the end date');return;}
+  r.vendor=v;r.amount=a;r.cat=val('r_cat');r.paid=val('r_paid').slice(0,80);r.every=val('r_every')==='y'?'y':'m';
+  r.first=f;r.until=u;r.note=val('r_note').slice(0,2000);r.off=!!(el&&el.checked);
+  save();var n=exRecurRun();closeSheet();renderAll();toast('Saved'+(n?' \u00b7 '+n+' added':''));}
+function delRule(id){
+  ask({title:'Stop this recurring expense?',body:'Nothing more is added. Expenses it already added stay in your list.',
+    ok:'Stop and remove',danger:true,onOk:function(){
+      db.expenses=db.expenses.filter(function(r){return r.id!==id;});
+      save();closeSheet();renderAll();toast('Removed');}});}
+
+/* ---------- settings: categories and budget ---------- */
+function exCatRow(c,i){
+  return '<tr data-k="'+esc(c.k)+'"><td class="c"><input type="checkbox" class="ckbx" id="ec_on_'+i+'" aria-label="In use"'+(c.on?' checked':'')+'></td>'+
+    '<td><input type="text" id="ec_n_'+i+'" aria-label="Category name" value="'+esc(c.n)+'"></td>'+
+    '<td><input type="text" id="ec_l_'+i+'" aria-label="Tax line" value="'+esc(c.line||'')+'"></td>'+
+    '<td><input type="number" id="ec_d_'+i+'" aria-label="Deductible percent" min="0" max="100" step="1" value="'+exPct(c)+'"></td>'+
+    '<td><input type="number" id="ec_b_'+i+'" aria-label="Budget" min="0" step="0.01" inputmode="decimal" value="'+(Number(c.b)>0?esc(c.b):'')+'"></td>'+
+    '<td><select id="ec_p_'+i+'" aria-label="Budget period">'+opt('m','a month',c.per==='y'?'y':'m')+opt('y','a year',c.per==='y'?'y':'m')+'</select></td></tr>';}
+function setExpenses(){
+  var cs=exCats();
+  return '<div class="card" id="excats" style="grid-column:1/-1"><div class="cardhd"><h3>Expense categories and budget</h3>'+
+    '<span class="sub">Used on the Expenses page</span></div>'+
+    '<div class="tscroll"><table class="tbl excat"><thead><tr><th class="c">In use</th><th>Category</th><th>Tax line</th>'+
+    '<th>Deductible %</th><th>Budget</th><th></th></tr></thead><tbody id="ec_rows">'+
+    cs.map(exCatRow).join('')+'</tbody></table></div>'+
+    '<div class="cardbd"><div class="row"><button class="btn pri sm" onclick="saveExCats()">Save categories</button>'+
+    '<button class="btn sm" onclick="exCatAdd()">'+ico('plus')+'Add a category</button>'+
+    '<button class="btn ghost sm" onclick="exCatReset()">Back to the tax-form list</button></div>'+
+    '<div class="note" style="margin-top:12px">The starting list follows the expense lines of Schedule C (Form 1040), tax year 2026. A category that is not in use stays on the expenses that already carry it. Which line an expense belongs on is your tax preparer\u2019s call.</div>'+
+    '</div></div>';}
+function exCatAdd(){
+  var tb=document.getElementById('ec_rows');if(!tb)return;
+  var i=tb.querySelectorAll('tr').length;
+  if(i>=60){toast('Keep the list to 60 categories or fewer');return;}
+  tb.insertAdjacentHTML('beforeend',exCatRow({k:'x-'+uid(),n:'',line:'Part V, other expenses',ded:100,on:true,b:0,per:'m'},i));
+  var e=document.getElementById('ec_n_'+i);if(e)try{e.focus();}catch(x){}}
+function saveExCats(){
+  var tb=document.getElementById('ec_rows');if(!tb)return;
+  var out=[],bad='',seen={};
+  [].forEach.call(tb.querySelectorAll('tr'),function(tr,i){
+    var g=function(p){var e=document.getElementById('ec_'+p+'_'+i);return e?e:null;};
+    var k=tr.getAttribute('data-k'),n=g('n')?g('n').value.replace(/\s+/g,' ').trim().slice(0,60):'';
+    var on=!!(g('on')&&g('on').checked),d=parseFloat(g('d')?g('d').value:'100'),b=parseFloat(g('b')?g('b').value:'0');
+    if(!n){if(k.indexOf('x-')===0)return;bad=bad||'Every category needs a name';return;}
+    if(seen[n.toLowerCase()]){bad=bad||'Two categories share the name '+n;return;}seen[n.toLowerCase()]=1;
+    if(isNaN(d)||d<0||d>100){bad=bad||'Deductible % runs from 0 to 100';return;}
+    out.push({k:k,n:n,line:(g('l')?g('l').value.replace(/\s+/g,' ').trim().slice(0,60):''),ded:Math.round(d),on:on,
+      b:(isNaN(b)||b<0)?0:r2(b),per:(g('p')&&g('p').value==='y')?'y':'m'});});
+  if(bad){toast(bad);return;}
+  if(!out.some(function(c){return c.on;})){toast('Keep at least one category in use');return;}
+  db.meta.exCats=out;save();renderAll();toast('Categories saved \u00b7 '+out.filter(function(c){return c.on;}).length+' in use');}
+function exCatReset(){
+  ask({title:'Go back to the tax-form list?',body:'Names, tax lines and percentages return to the starting list and budgets are cleared. Expenses keep their categories.',
+    ok:'Reset the list',onOk:function(){
+      if(db.meta.exCats){delete db.meta.exCats;save();}
+      renderAll();toast('Back to the tax-form list');}});}
+
+/* entries whose dates arrived while the page was closed */
+setTimeout(function(){try{if(exRecurRun()&&route==='expenses')renderAll();}catch(e){}},4000);
 
 function dlCSV(name,rows){
   saveFile('brokerhq-'+name+'-'+todayISO()+'.csv',
@@ -3736,6 +4250,20 @@ function demoSeed(){
     amount:89,status:'paid',who:'Support broker, Howard County',notes:''},
    {id:'n3',label:'Notary signing, mobile',stream:'notary',date:dAdd(T,-11),
     amount:195,status:'paid',who:'Private client',notes:''}];
+  db.expenses=[
+   {id:'x1',date:dAdd(T,-3),vendor:'Design software plan',amount:14.99,cat:'software',paid:'Business credit card',link:'',note:'Monthly subscription',rec:false},
+   {id:'x2',date:dAdd(T,-8),vendor:'Mobile carrier',amount:86.40,cat:'phone',paid:'Business checking',link:'',note:'Work phone line',rec:true},
+   {id:'x3',date:dAdd(T,-12),vendor:'Office supply store',amount:47.18,cat:'supplies',paid:'Business debit card',link:'',note:'Folders and printer paper',rec:true},
+   {id:'x4',date:dAdd(T,-20),vendor:'Liability insurer',amount:62,cat:'ins',paid:'Business checking',link:'',note:'Professional liability, monthly',rec:true},
+   {id:'x5',date:dAdd(T,-27),vendor:'State annual report filing',amount:300,cat:'tax',paid:'Business credit card',link:'',note:'',rec:true},
+   {id:'x6',date:dAdd(T,-34),vendor:'Cafe',amount:23.65,cat:'meals',paid:'Business credit card',link:'',note:'Working lunch with a referral partner',rec:false},
+   {id:'x7',date:dAdd(T,-41),vendor:'Video meeting plan',amount:15.99,cat:'software',paid:'Business credit card',link:'',note:'',rec:true},
+   {id:'x8',date:dAdd(T,-52),vendor:'Continuing education course',amount:120,cat:'training',paid:'Business credit card',link:'',note:'',rec:true},
+   {id:'x9',date:dAdd(T,-66),vendor:'Post office',amount:18.40,cat:'office',paid:'Cash',link:'',note:'Certified mail',rec:false},
+   {id:'xr',kind:'rule',vendor:'Email and storage plan',amount:14.40,cat:'software',paid:'Business credit card',note:'',every:'m',first:dAdd(T,-70),until:'',upto:'',off:false}];
+  db.meta.exCats=exDefCats().map(function(c){
+    var mo={software:60,phone:95,ins:65,office:40,meals:50}[c.k],yr={training:600,tax:400,travel:900}[c.k];
+    if(mo){c.b=mo;c.per='m';}if(yr){c.b=yr;c.per='y';}return c;});
   db.tasks=[
    {id:'k1',title:'Chase signed VPR from GT Independence',due:dAdd(T,-2),pid:'d0',done:false,created:dAdd(T,-10)},
    {id:'k2',title:'Submit month-end invoices to FMS',due:dAdd(T,4),done:false,created:dAdd(T,-3)},
@@ -4121,7 +4649,7 @@ function printOut(){
    record wins, and deletions are remembered), then writes the merged list.
    A device that was closed or offline can no longer erase newer work.
    localStorage stays as the offline cache and first paint.                 */
-var COLLS=['meta','participants','sessions','invoices','staff','tasks','meetings','leads','income',
+var COLLS=['meta','participants','sessions','invoices','staff','tasks','meetings','leads','income','expenses',
   'ccs','coi','refs','checks','log'];
 var OBJ_COLLS={meta:1,checks:1};
 var SYNC={db:null,on:false,live:false,state:'off',subs:[],last:{},timer:null,err:null,at:0,
@@ -4156,7 +4684,7 @@ function docRef(k){return SYNC.db.doc('state/'+k);}
 function cloneJ(v){return JSON.parse(JSON.stringify(v));}
 function hasLocal(){
   return !!(db.participants.length||db.sessions.length||db.meetings.length||
-            db.invoices.length||db.leads.length||db.income.length||
+            db.invoices.length||db.leads.length||db.income.length||db.expenses.length||
             db.staff.length||db.tasks.length);}
 
 /* ---------- comparing records ---------- */
@@ -4218,9 +4746,9 @@ function wrapColl(k){
    deletions, and writes one history line per change: which record, when, on
    which device, and the names of the fields touched. Values are never logged. */
 var TYPE_LBL={participants:'Participant',sessions:'Session',invoices:'Invoice',staff:'Team member',
-  tasks:'Task',meetings:'Meeting',leads:'Referral',income:'Other income',ccs:'Coordinator',
+  tasks:'Task',meetings:'Meeting',leads:'Referral',income:'Other income',expenses:'Expense',ccs:'Coordinator',
   coi:'COI audit',refs:'Reference entry',meta:'Settings',checks:'Checklist',bulk:'Bulk change'};
-var FLD_LBL={name:'name',pid:'participant',status:'status',dob:'date of birth',med:'Medicaid ID',
+var FLD_LBL={vendor:'payee',paid:'paid with',rec:'statement match',every:'repeats',first:'first date',until:'end date',upto:'added through',off:'paused',tx:'source transaction',seen:'seen in',rule:'recurring source',kind:'kind',exCats:'expense categories and budget',name:'name',pid:'participant',status:'status',dob:'date of birth',med:'Medicaid ID',
   phone:'phone',email:'email',addr:'address',waiver:'waiver',fms:'FMS',fmsStatus:'FMS enrollment',
   fmsDate:'FMS enrolled on',budAuth:'budget authority',empAuth:'employer authority',budget:'budget status',
   lastMod:'last budget modification',sbHrs:'planned hours',nextAction:'next action',
@@ -4256,6 +4784,7 @@ function recLabel(k,r){
     else if(k==='invoices')s=String(r.no||'');
     else if(k==='tasks')s=String(r.title||'');
     else if(k==='income'||k==='refs')s=String(r.label||'');
+    else if(k==='expenses')s=String(r.vendor||'');
     else if(k==='coi')s='Self-audit '+fmtS(r.date);
     else s=String(r.name||'');
   }catch(e){s='';}
@@ -6628,7 +7157,7 @@ function vToday(){return vTodayB();}
 /* ---------- quick add ---------- */
 var QA=[['Log a session','sess',function(){newSession();}],['Add a task','task',function(){newTask();}],
   ['Schedule a meeting','clock',function(){newMeeting();}],['Add a referral','inbox',function(){newLead();}],
-  ['Add a participant','case',function(){newP();}]];
+  ['Add a participant','case',function(){newP();}],['Log an expense','rcpt',function(){newExp();}]];
 function qaToggle(force){
   var w=document.getElementById('qa');if(!w)return;
   var on=force===undefined?!w.classList.contains('open'):!!force;
