@@ -795,9 +795,20 @@ html[data-dk] .sechd{font-size:calc(29px * var(--dk))}
 html[data-dk] .tile b{font-size:calc(38px * var(--dk))}
 html[data-dk] .sheet .shd h3{font-size:calc(27px * var(--dk))}
 }
+
+/* ============ BACK ============ */
+.bkb svg{stroke-linecap:round;stroke-linejoin:round}
+.bkb.off{opacity:.4;cursor:default}
+.xb.bkb[hidden]{display:none}
+.mbar .bwm b{overflow:hidden;text-overflow:ellipsis}
+@media(max-width:520px){.mbar{gap:9px}}
+@media(max-width:400px){.mbar .bmark{display:none}}
+@media(max-width:380px){.mbar .burger{width:36px;height:36px}.mbar .bwm b{font-size:22px}}
 </style>
 
 <div class="mbar">
+  <button type="button" class="burger bkb off" id="bkTop" onclick="goBack()" aria-label="Back" aria-disabled="true" title="Back">
+    <svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
   <button class="burger" onclick="document.body.classList.toggle('navopen')" aria-label="Menu">
     <svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
   <div class="bmark" id="mmark"></div>
@@ -837,7 +848,8 @@ html[data-dk] .sheet .shd h3{font-size:calc(27px * var(--dk))}
 
 <div class="sheet" id="sheet"><div class="bd" onclick="closeSheet()"></div>
   <div class="pnl" role="dialog" aria-modal="true">
-    <div class="shd"><div style="flex:1;min-width:0"><h3 id="shT">—</h3><div class="sb" id="shS"></div></div>
+    <div class="shd"><button type="button" class="xb bkb" id="bkSheet" onclick="goBack()" aria-label="Back" title="Back" hidden><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+      <div style="flex:1;min-width:0"><h3 id="shT">—</h3><div class="sb" id="shS"></div></div>
       <button class="xb" onclick="closeSheet()" aria-label="Close">
         <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="sbd" id="shB"></div>
@@ -866,7 +878,7 @@ html[data-dk] .sheet .shd h3{font-size:calc(27px * var(--dk))}
 "use strict";
 var KEY='brokerhq.v2';
 var EDITION='sell';
-var BUILD='1.0 · 18 Dec 2026';
+var BUILD='1.1 · 18 Dec 2026';
 var ACT_DEFAULT=[
  {c:'1',n:'Orientation & information'},
  {c:'2',n:'Person-centered planning support'},
@@ -1026,6 +1038,7 @@ function renderNav(){
   renderThemeSeg();
   renderTabs();
   if(typeof renderTop==='function')renderTop();
+  if(typeof bkPaint==='function')bkPaint();
   renderMark();
   if(typeof paintSync==='function')paintSync();
   var bl=document.getElementById('buildline');
@@ -1058,7 +1071,43 @@ function renderMark(){
   var html=lg?'<img src="'+esc(lg)+'" alt="'+esc(nm)+'">':fall;
   ['smark','mmark'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML=html;});
   wmPaint();}
-function go(r){if(r!==route&&typeof DESK==='object'){DESK.shown=false;DESK.word=null;}route=r;document.body.classList.remove('navopen');
+/* ===================== BACK =====================
+   One press returns to the page that was open before this one and closes any
+   record, form or menu that is open. Pages are remembered for this visit only;
+   nothing here is stored. */
+var BK={st:[],max:40,busy:false};
+function bkName(r){var n='';
+  NAV.forEach(function(g){g.items.forEach(function(i){if(i[0]===r)n=i[1];});});return n;}
+function bkPush(){if(BK.busy)return;
+  BK.st.push({r:route,y:Math.max(0,Math.round(window.pageYOffset||0))});
+  if(BK.st.length>BK.max)BK.st.splice(0,BK.st.length-BK.max);}
+function bkPrev(){
+  for(var i=BK.st.length-1;i>=0;i--){var e=BK.st[i];if(e&&e.r!==route&&bkName(e.r))return e;}
+  return null;}
+function bkPaint(){
+  var e=bkPrev(),t=e?'Back to '+bkName(e.r):'Back',
+      b=document.getElementById('bkTop'),s=document.getElementById('bkSheet');
+  if(b){b.classList.toggle('off',!e);b.setAttribute('aria-disabled',e?'false':'true');
+    b.setAttribute('aria-label',t);b.title=t;}
+  if(s){s.hidden=!e;s.setAttribute('aria-label',t);s.title=t;}}
+function bkShut(){
+  var a=document.getElementById('askw'),q=document.getElementById('qa');
+  try{closeSheet();}catch(x){}
+  try{if(a&&a.classList.contains('open'))askClose();}catch(x){}
+  try{if(q&&q.classList.contains('open'))qaToggle(false);}catch(x){}
+  document.body.classList.remove('navopen');}
+function goBack(){
+  var e=null,f=document.activeElement;
+  while(BK.st.length&&!e){var c=BK.st.pop();if(c&&c.r!==route&&bkName(c.r))e=c;}
+  if(!e){bkPaint();return;}
+  bkShut();
+  BK.busy=true;
+  try{go(e.r);}finally{BK.busy=false;}
+  try{window.scrollTo(0,e.y||0);}catch(x){}
+  bkPaint();
+  if(f&&f.id==='bkSheet'){try{document.getElementById('bkTop').focus({preventScroll:true});}catch(x){}}}
+
+function go(r){if(r!==route&&typeof DESK==='object'){DESK.shown=false;DESK.word=null;}if(r!==route)bkPush();route=r;document.body.classList.remove('navopen');
   document.getElementById('gsearch').value='';window.scrollTo(0,0);renderAll();}
 function renderAll(){renderNav();
   var v=document.getElementById('view');
@@ -6925,7 +6974,7 @@ syncBoot();
 /* a new version reloads the page: return to the page that was open */
 (function(){try{var H=window.claude&&window.claude.hot;if(!H)return;
   function back(d){try{var r=d&&d.route;
-    if(typeof r==='string'&&r!==route&&NAV.some(function(g){return g.items.some(function(i){return i[0]===r;});}))go(r);}catch(e){}}
+    if(typeof r==='string'&&r!==route&&NAV.some(function(g){return g.items.some(function(i){return i[0]===r;});})){BK.busy=true;try{go(r);}finally{BK.busy=false;}}}catch(e){}}
   if(typeof H.snapshot==='function')H.snapshot(function(){return {route:route};});
   if(typeof H.ready==='function')H.ready(back);else back(H.data);
 }catch(e){}})();
